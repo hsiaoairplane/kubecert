@@ -4,6 +4,9 @@
 
 set -eou pipefail
 
+# Everything written here is credential material, keep it private to the user.
+umask 077
+
 usage() {
   cat <<"EOF"
 USAGE:
@@ -35,7 +38,9 @@ parse_client_cert() {
 
 parse_client_key() {
   cur="$(current_context)" || exit_err "error getting current context"
-  $KUBECTL config view --raw --minify --flatten -o jsonpath='{.users[].user.client-key-data}' | base64 --decode > ${cur}-client-key.pem
+  # umask does not apply to a file that already exists, so drop any old one first
+  rm -f -- "${cur}-client-key.pem"
+  $KUBECTL config view --raw --minify --flatten -o jsonpath='{.users[].user.client-key-data}' | base64 --decode > "${cur}-client-key.pem"
   echo "Generating context \"${cur}\" client key to ${cur}-client-key.pem" >&2
 }
 
